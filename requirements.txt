@@ -15,8 +15,10 @@ rq
 qdrant-client
 psycopg2-binary
 asyncpg
-# [asyncio] pulls greenlet, which SQLAlchemy's async engine needs at import time
+# SQLAlchemy's async engine imports greenlet at module load, so pin it directly
+# as well as through the extra — the extra alone is skipped on some wheels.
 sqlalchemy[asyncio]
+greenlet
 
 # Utilities
 requests
