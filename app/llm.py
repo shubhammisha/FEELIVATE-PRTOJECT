@@ -15,10 +15,18 @@ _gemini_configured = False
 # Each model is tried in order on rate-limit / decommission errors.
 # Final fallback is OpenAI gpt-4o (requires OPENAI_API_KEY).
 # NOTE: Use exact IDs from Groq's /models API.
-GROQ_FALLBACK_CHAIN = [
-    "openai/gpt-oss-20b",         # 1st — smallest, cheapest on the free tier
-    "openai/gpt-oss-120b",        # 2nd — bigger, when the small one is rate limited
-]
+def _groq_chain() -> List[str]:
+    """Models to try, in order. GROQ_MODEL picks the first one, so the model can
+    be changed from the environment without touching the code."""
+    chain, seen = [], set()
+    for m in (os.getenv("GROQ_MODEL"), "openai/gpt-oss-120b", "openai/gpt-oss-20b"):
+        if m and m not in seen:
+            seen.add(m)
+            chain.append(m)
+    return chain
+
+
+GROQ_FALLBACK_CHAIN = _groq_chain()
 OPENAI_FALLBACK_MODEL = "gpt-4o-mini"
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -375,7 +383,7 @@ def call_with_fallback_chain(
     extra = {"response_format": {"type": "json_object"}} if json_mode else {}
 
     # ── Step 1-3: Groq models ──────────────────────────────────────────────
-    for model in GROQ_FALLBACK_CHAIN:
+    for model in _groq_chain():
         if model in tried:
             continue
         tried.append(model)
