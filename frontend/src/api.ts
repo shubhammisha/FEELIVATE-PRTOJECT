@@ -23,14 +23,14 @@ export const getLocalISODate = (): string => {
 
 const getToken = () => localStorage.getItem('access_token');
 
-/** Clears auth state and redirects to login. */
+/** Demo mode: drop the stale session and let GuestGate make a fresh one. */
 const forceLogout = () => {
     localStorage.removeItem('access_token');
     localStorage.removeItem('user_id');
     localStorage.removeItem('user_name');
     localStorage.removeItem('active_session_id');
     if (typeof window !== 'undefined') {
-        window.location.href = '/login';
+        window.location.href = '/app';
     }
 };
 

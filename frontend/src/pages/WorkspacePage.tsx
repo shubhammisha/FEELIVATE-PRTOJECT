@@ -113,7 +113,7 @@ export default function WorkspacePage() {
         if (!userId || !token) {
             localStorage.removeItem('user_id');
             localStorage.removeItem('active_session_id');
-            navigate('/login');
+            window.location.href = '/app';   // demo: GuestGate makes a fresh session
             return;
         }
         // Load today's emotion scoped to current session
@@ -242,9 +242,10 @@ export default function WorkspacePage() {
     };
 
     // Logout
+    // Demo: "log out" just empties this browser and starts a fresh guest.
     const handleLogout = () => {
         localStorage.clear();
-        navigate('/login');
+        window.location.href = '/app';
     };
 
     // Send a message
