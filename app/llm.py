@@ -361,6 +361,7 @@ def call_with_fallback_chain(
     max_tokens: int = 4000,
     presence_penalty: float = 0.4,
     frequency_penalty: float = 0.35,
+    json_mode: bool = False,
 ) -> str:
     """
     Call LLM with auto-fallback cascade:
@@ -369,6 +370,9 @@ def call_with_fallback_chain(
       3. gpt-4o-mini              (OpenAI — last resort, needs OPENAI_API_KEY)
     """
     tried: List[str] = []
+    # The caller parses the answer as JSON, so ask the model for JSON instead of
+    # hoping a small model remembers the contract. Groq honours OpenAI's flag.
+    extra = {"response_format": {"type": "json_object"}} if json_mode else {}
 
     # ── Step 1-3: Groq models ──────────────────────────────────────────────
     for model in GROQ_FALLBACK_CHAIN:
@@ -382,6 +386,7 @@ def call_with_fallback_chain(
                 messages=messages,
                 temperature=temperature,
                 max_tokens=max_tokens,
+                **extra,
             )
             content = (resp.choices[0].message.content or "").strip()
             logger.info(f"[Fallback chain] ✅ Groq/{model}")
@@ -407,6 +412,7 @@ def call_with_fallback_chain(
             max_tokens=max_tokens,
             presence_penalty=presence_penalty,
             frequency_penalty=frequency_penalty,
+            **extra,
         )
         content = (resp.choices[0].message.content or "").strip()
         logger.info("[Fallback chain] ✅ OpenAI/gpt-4o")

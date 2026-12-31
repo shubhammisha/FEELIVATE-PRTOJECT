@@ -4,12 +4,14 @@ import WorkspacePage from './pages/WorkspacePage';
 import AuthCallbackPage from './pages/AuthCallbackPage';
 import GuestGate from './GuestGate';
 
-// Demo build: no sign-up, no login. Opening the site drops you straight into
-// your own empty workspace — GuestGate creates the throwaway account for you.
+// Demo build: no sign-up, no login. The landing page is the front door and
+// every call to action walks straight into the workspace, where GuestGate
+// quietly creates a throwaway account for this browser.
 function App() {
   return (
     <Router>
       <Routes>
+        <Route path="/" element={<LandingPage />} />
         <Route path="/landing" element={<LandingPage />} />
         <Route
           path="/app"
@@ -20,7 +22,7 @@ function App() {
           }
         />
         <Route path="/auth-callback" element={<AuthCallbackPage />} />
-        <Route path="*" element={<Navigate to="/app" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
   );

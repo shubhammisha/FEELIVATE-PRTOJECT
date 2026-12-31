@@ -479,7 +479,8 @@ async def chat(
             temperature=0.7,
             max_tokens=4000,
             presence_penalty=0.4,
-            frequency_penalty=0.35
+            frequency_penalty=0.35,
+            json_mode=True,
         )
         
         logger.debug(f"Raw LLM response: {raw_response[:200]}...")

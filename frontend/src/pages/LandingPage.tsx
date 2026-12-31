@@ -94,7 +94,7 @@ export default function LandingPage() {
                 </div>
 
                 <button 
-                    onClick={() => navigate('/login')}
+                    onClick={() => navigate('/app')}
                     style={{
                         background: 'transparent',
                         border: 'none',
@@ -187,7 +187,7 @@ export default function LandingPage() {
                     }}
                 >
                     <button
-                        onClick={() => navigate('/login')}
+                        onClick={() => navigate('/app')}
                         style={{
                             display: 'flex',
                             alignItems: 'center',
