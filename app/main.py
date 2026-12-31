@@ -47,7 +47,17 @@ except ImportError:
 
 @asynccontextmanager
 async def lifespan(app):
-    """Start scheduler on startup, stop on shutdown."""
+    """Create the tables, start the scheduler, and stop it again on shutdown."""
+    # FastAPI ignores @app.on_event("startup") once a lifespan is given, so the
+    # database has to be initialised here or the first query hits missing tables.
+    try:
+        init_db()
+        logger.info("Application startup: DB initialization done.")
+    except Exception as e:
+        logger.error(f"CRITICAL: Database initialization failed: {e}")
+        import traceback
+        logger.error(traceback.format_exc())
+
     if _SCHEDULER_AVAILABLE and _scheduler:
         _scheduler.add_job(
             run_daily_email_scheduler,
@@ -96,17 +106,6 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db: DBSession = 
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
     return user
-
-
-@app.on_event("startup")
-def on_startup():
-    try:
-        init_db()
-        logger.info("Application startup: DB initialization done.")
-    except Exception as e:
-        logger.error(f"CRITICAL: Database initialization failed: {str(e)}")
-        import traceback
-        logger.error(traceback.format_exc())
 
 
 @app.post("/admin/migrate", tags=["admin"])
