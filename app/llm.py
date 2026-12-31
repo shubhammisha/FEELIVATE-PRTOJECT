@@ -16,12 +16,10 @@ _gemini_configured = False
 # Final fallback is OpenAI gpt-4o (requires OPENAI_API_KEY).
 # NOTE: Use exact IDs from Groq's /models API.
 GROQ_FALLBACK_CHAIN = [
-    "openai/gpt-oss-120b",        # 1st — Groq's hosted OSS 120B (primary)
-    "openai/gpt-oss-20b",         # 2nd — Groq's hosted OSS 20B
-    "llama-3.3-70b-versatile",    # 3rd — Llama 70B (reliable fallback)
-    "llama-3.1-8b-instant",       # 4th — small, ultra-fast fallback
+    "openai/gpt-oss-20b",         # 1st — smallest, cheapest on the free tier
+    "openai/gpt-oss-120b",        # 2nd — bigger, when the small one is rate limited
 ]
-OPENAI_FALLBACK_MODEL = "gpt-4o"
+OPENAI_FALLBACK_MODEL = "gpt-4o-mini"
 # ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -169,35 +167,13 @@ def _call_gemini(prompt: str, system: Optional[str] = None, temperature: float =
 def _call_groq(prompt: str, system: Optional[str] = None, temperature: float = 0.7, max_tokens: int = 4000, model_override: Optional[str] = None) -> str:
     try:
         client = _get_groq_client()
-        model = model_override or os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+        model = model_override or os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
         messages = []
         if system:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
         
-        # If using the specialized openai OSS reasoning model on Groq
-        if "gpt-oss-120b" in model:
-            try:
-                actual_model = "llama-3.3-70b-versatile" # Map the placeholder to a real Groq model
-                resp = client.chat.completions.create(
-                    model=actual_model,
-                    messages=messages,
-                    temperature=temperature,
-                    max_tokens=max_tokens,
-                )
-            except Exception as api_err:
-                if "Rate limit" in str(api_err) or "429" in str(api_err) or "rate_limit_exceeded" in str(api_err):
-                    fallback_model = "llama-3.1-8b-instant"
-                    logger.warning(f"Rate limit hit for {model}. Falling back to {fallback_model}!")
-                    resp = client.chat.completions.create(
-                        model=fallback_model,
-                        messages=messages,
-                        temperature=temperature,
-                        max_tokens=max_tokens,
-                    )
-                else:
-                    raise api_err
-        else:
+        if True:
             try:
                 resp = client.chat.completions.create(
                     model=model,
@@ -207,7 +183,7 @@ def _call_groq(prompt: str, system: Optional[str] = None, temperature: float = 0
                 )
             except Exception as api_err:
                 if "Rate limit" in str(api_err) or "429" in str(api_err) or "rate_limit_exceeded" in str(api_err):
-                    fallback_model = "llama-3.1-8b-instant"
+                    fallback_model = "openai/gpt-oss-20b"
                     logger.warning(f"Rate limit hit for {model}. Falling back to {fallback_model}!")
                     resp = client.chat.completions.create(
                         model=fallback_model,
@@ -318,16 +294,15 @@ def call_llm_chat(
                 
             if "gpt-oss-120b" in model:
                 try:
-                    actual_model = "llama-3.3-70b-versatile" # Map the placeholder to a real Groq model
                     resp = client.chat.completions.create(
-                        model=actual_model,
+                        model=model,
                         messages=messages,
                         temperature=temperature,
                         max_tokens=max_tokens,
                     )
                 except Exception as api_err:
                     if "Rate limit" in str(api_err) or "429" in str(api_err) or "rate_limit_exceeded" in str(api_err):
-                        fallback_model = "llama-3.1-8b-instant"
+                        fallback_model = "openai/gpt-oss-20b"
                         logger.warning(f"Rate limit hit for {model}. Falling back to {fallback_model}!")
                         resp = client.chat.completions.create(
                             model=fallback_model,
@@ -389,11 +364,9 @@ def call_with_fallback_chain(
 ) -> str:
     """
     Call LLM with auto-fallback cascade:
-      1. openai/gpt-oss-120b      (Groq — primary reasoning model)
-      2. openai/gpt-oss-20b       (Groq — secondary reasoning model)
-      3. llama-3.3-70b-versatile  (Groq — reliable fallback)
-      4. llama-3.1-8b-instant     (Groq — fast small fallback)
-      5. gpt-4o                   (OpenAI — last resort)
+      1. openai/gpt-oss-20b       (Groq — smallest, the free-tier default)
+      2. openai/gpt-oss-120b      (Groq — bigger, when the small one is rate limited)
+      3. gpt-4o-mini              (OpenAI — last resort, needs OPENAI_API_KEY)
     """
     tried: List[str] = []
 
