@@ -49,6 +49,11 @@ else:
         
         # Create Async URL
         ASYNC_DATABASE_URL = base_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+        # SQLAlchemy 2.1 resolves a bare postgresql:// to psycopg (v3). This project
+        # ships psycopg2-binary, so name the driver rather than trust the default.
+        if DATABASE_URL.startswith("postgresql://"):
+            DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
     else:
         ASYNC_DATABASE_URL = DATABASE_URL.replace("sqlite://", "sqlite+aiosqlite://", 1)
 
