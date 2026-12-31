@@ -15,14 +15,13 @@ rq
 qdrant-client
 psycopg2-binary
 asyncpg
-sqlalchemy
+# [asyncio] pulls greenlet, which SQLAlchemy's async engine needs at import time
+sqlalchemy[asyncio]
 
 # Utilities
 requests
 loguru
 prometheus-client
-pytest
-streamlit
 groq
 python-dotenv
 aiosqlite
